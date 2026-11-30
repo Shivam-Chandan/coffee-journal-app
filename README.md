@@ -1,4 +1,4 @@
-Acquia Drupal Recommended Projectssss
+Acquia Drupal Recommended Projectsssssssss
 ====
 
 This is a project template providing a great out-of-the-box experience for new
