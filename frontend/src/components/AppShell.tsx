@@ -43,14 +43,23 @@ export function AppShell() {
             <span className="cj-brand-icon"><Icon name="bean" /></span>
             <span>Coffee Journal<span className="cj-brand-dot">.</span></span>
           </Link>
-          <button
-            type="button"
-            className="cj-theme-toggle"
-            onClick={toggleTheme}
-            aria-label={light ? 'Use dark theme' : 'Use light theme'}
-          >
-            <Icon name={light ? 'moon' : 'sun'} />
-          </button>
+          <div className="cj-topbar-actions">
+            {account?.can_administer_users && (
+              <nav aria-label="Administration">
+                <Link to="/admin/users" className="cj-admin-menu-link" activeProps={{ 'aria-current': 'page' }}>
+                  Admin<span> · Users</span>
+                </Link>
+              </nav>
+            )}
+            <button
+              type="button"
+              className="cj-theme-toggle"
+              onClick={toggleTheme}
+              aria-label={light ? 'Use dark theme' : 'Use light theme'}
+            >
+              <Icon name={light ? 'moon' : 'sun'} />
+            </button>
+          </div>
         </header>
         <main id="cj-main">
           <div className="cj-page-inner" id="main-content" tabIndex={-1}>

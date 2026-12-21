@@ -72,6 +72,12 @@
   .cj-brand-icon { display: grid; place-items: center; width: 34px; height: 38px; color: var(--cj-primary); }
   .cj-brand-icon svg { width: 25px; height: 29px; stroke-width: 1.8; }
   .cj-brand-dot, .cj-heading-dot { color: var(--cj-primary); }
+  .cj-topbar-actions, .cj-admin-actions { display: flex; align-items: center; gap: 8px; }
+  .cj-admin-actions { flex-wrap: wrap; }
+  .cj-admin-menu-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 12px; font-size: 13px; font-weight: 650; background: var(--cj-elevated); }
+  .cj-admin-menu-link[aria-current='page'] { background: var(--cj-accent-soft); color: var(--cj-primary); }
+  .cj-admin-menu-link span { white-space: pre; }
+  @media (max-width: 420px) { .cj-admin-menu-link span { display: none; } }
   .cj-theme-toggle { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--cj-text-muted); background: var(--cj-elevated); transition: background 160ms ease, transform 160ms ease; flex-shrink: 0; }
   .cj-theme-toggle svg { width: 19px; height: 19px; }
   .cj-theme-toggle:active { transform: scale(0.94); }
@@ -84,6 +90,11 @@
   .cj-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
   .cj-section-label { font-size: 14px; font-weight: 650; letter-spacing: -0.2px; }
   .cj-count { font-size: 12px; color: var(--cj-text-muted); font-variant-numeric: tabular-nums; }
+  .cj-admin-users { max-width: 640px; }
+  .cj-admin-panel { display: grid; gap: 16px; padding: clamp(16px, 4vw, 24px); margin-bottom: 16px; background: var(--cj-surface); border-radius: var(--cj-radius); }
+  .cj-admin-panel .cj-page-description { margin-top: 0; }
+  .cj-admin-panel .cj-button { justify-self: start; }
+  .cj-admin-users-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--cj-border); }
 
   /* A compact, thumb-friendly dock. Navigation order stays unchanged. */
   #cj-bottom-nav {

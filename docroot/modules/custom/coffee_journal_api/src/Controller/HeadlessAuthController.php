@@ -98,6 +98,7 @@ final class HeadlessAuthController extends ControllerBase {
           'id' => (int) $account->id(),
           'name' => $account->getDisplayName(),
           'email' => (string) $account->getEmail(),
+          'can_administer_users' => $account->hasPermission('administer users'),
           'can_create' => $this->entityTypeManager()
             ->getAccessControlHandler('node')
             ->createAccess('coffee_bean', $account),

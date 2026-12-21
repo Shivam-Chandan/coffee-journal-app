@@ -27,6 +27,7 @@ export const accountSchema = z.object({
   name: z.string(),
   email: z.string(),
   can_create: z.boolean(),
+  can_administer_users: z.boolean().optional(),
 })
 
 export const sessionSchema = z.object({

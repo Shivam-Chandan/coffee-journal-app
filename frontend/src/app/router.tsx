@@ -78,6 +78,12 @@ const profile = createRoute({
   component: lazyRouteComponent(() => import('../features/profile/ProfilePage'), 'ProfilePage'),
 })
 
+const adminUsers = createRoute({
+  getParentRoute: () => root,
+  path: '/admin/users',
+  component: lazyRouteComponent(() => import('../features/admin/AdminUsersPage'), 'AdminUsersPage'),
+})
+
 const login = createRoute({
   getParentRoute: () => root,
   path: '/login',
@@ -92,7 +98,7 @@ const login = createRoute({
 
 export const router = createRouter({
   routeTree: root.addChildren([
-    index, feed, journal, newBean, beanDetail, newBrew, brewDetail, add, profile, login,
+    index, feed, journal, newBean, beanDetail, newBrew, brewDetail, add, profile, adminUsers, login,
   ]),
   scrollRestoration: true,
 })
