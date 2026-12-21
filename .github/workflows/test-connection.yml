@@ -1,83 +1,71 @@
----
-# =============================================================================
-# Connection Test — Verify Acquia secrets are working
-# =============================================================================
-# Run this manually from GitHub Actions → Actions tab → "Connection Test"
-# → Run workflow.
-#
-# Checks:
-#   1. SSH key loads correctly
-#   2. Can connect to Acquia git remote (git ls-remote)
-#   3. Acquia CLI authenticates with the API key/secret
-#   4. Cloud API returns the expected application
-#
-# Safe to run at any time — read-only, no deployments triggered.
-# Delete this file once you've confirmed everything works.
-# =============================================================================
-
 name: Connection Test
-
 on:
   workflow_dispatch:
-
+permissions:
+  contents: read
+concurrency:
+  group: coffee-journal-production-account-invitation
+  cancel-in-progress: false
 jobs:
-  test-connection:
-    name: Test Acquia Secrets
+  invite:
+    name: Invite a regular Coffee Journal user (production)
+    if: github.ref == 'refs/heads/ops/coffee-account-invite'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: acquia-prod
     steps:
-      - name: Load SSH key
+      - name: Check invitation inputs
+        env:
+          INVITE_EMAIL: ${{ secrets.COFFEE_INVITE_EMAIL }}
+        run: |
+          if [[ ! "$INVITE_EMAIL" =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+            echo 'Set COFFEE_INVITE_EMAIL to a valid email in the acquia-prod environment secrets.' >&2
+            exit 1
+          fi
+      - name: Configure Acquia SSH agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.ACQUIA_SSH_PRIVATE_KEY }}
-          ssh-passphrase: ${{ secrets.ACQUIA_SSH_PASSPHRASE }}
-
-      - name: Trust Acquia git host
-        run: |
-          mkdir -p ~/.ssh
-          ssh-keyscan -H svn-15816.prod.hosting.acquia.com >> ~/.ssh/known_hosts 2>/dev/null
-          chmod 600 ~/.ssh/known_hosts
-          echo "Host key added for svn-15816.prod.hosting.acquia.com"
-
-      - name: Show loaded public key (compare with Acquia Cloud UI)
-        run: |
-          echo "==> Public key loaded into ssh-agent:"
-          ssh-add -L
-          echo ""
-          echo "Compare the above with the key registered at:"
-          echo "https://cloud.acquia.com/a/profile/ssh-keys"
-
-      - name: Test SSH + git connection to Acquia
-        run: |
-          echo "==> Testing git ls-remote against Acquia git..."
-          git ls-remote "${{ secrets.ACQUIA_GIT_URL }}" HEAD
-          echo "==> Git connection OK"
-
       - name: Install Acquia CLI
         run: |
-          curl -sSL \
-            https://github.com/acquia/cli/releases/latest/download/acli.phar \
-            -o /usr/local/bin/acli
-          chmod +x /usr/local/bin/acli
-          acli --version
-
-      - name: Test Acquia Cloud API auth
+          curl --fail --silent --show-error --location https://github.com/acquia/cli/releases/latest/download/acli.phar -o "$RUNNER_TEMP/acli"
+          chmod +x "$RUNNER_TEMP/acli"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Authenticate to Acquia
+        env:
+          ACQUIA_CLI_KEY: ${{ secrets.ACQUIA_CLI_KEY }}
+          ACQUIA_CLI_SECRET: ${{ secrets.ACQUIA_CLI_SECRET }}
         run: |
-          acli auth:login \
-            --key="${{ secrets.ACQUIA_CLI_KEY }}" \
-            --secret="${{ secrets.ACQUIA_CLI_SECRET }}" \
-            --no-interaction
-          echo "==> Auth OK"
-
-      - name: Verify application is accessible via API
+          test -n "$ACQUIA_CLI_KEY" && test -n "$ACQUIA_CLI_SECRET"
+          acli auth:login --key="$ACQUIA_CLI_KEY" --secret="$ACQUIA_CLI_SECRET" --no-interaction
+      - name: Create and invite account using native Drupal mail
+        env:
+          INVITE_EMAIL: ${{ secrets.COFFEE_INVITE_EMAIL }}
+          PROD_ENV_ID: ${{ secrets.ACQUIA_PROD_ENV_UUID }}
         run: |
-          echo "==> Fetching application details..."
-          acli api:applications:find 04f18e5e-3e19-4698-ac58-c162df025345 \
-            --no-interaction \
-            | python3 -c "
-          import json, sys
-          app = json.load(sys.stdin)
-          print(f\"App name : {app['name']}\")
-          print(f\"App UUID : {app['uuid']}\")
-          print(f\"Status   : {app['status']}\")
-          "
-          echo "==> Cloud API OK"
+          set -euo pipefail
+          test -n "$PROD_ENV_ID"
+          if [[ ! "$INVITE_EMAIL" =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then exit 1; fi
+          PHP_CODE=$(cat <<'PHP'
+          $email = '__INVITE_EMAIL__';
+          $name = strtolower(explode('@', $email, 2)[0]);
+          $storage = \Drupal::entityTypeManager()->getStorage('user');
+          if (!\Drupal::config('user.settings')->get('notify.register_admin_created')) {
+            throw new \RuntimeException('Invitation emails are disabled; no account created.');
+          }
+          if ($storage->loadByProperties(['mail' => $email]) || $storage->loadByProperties(['name' => $name])) {
+            throw new \RuntimeException('Account already exists; no changes or email sent.');
+          }
+          $user = $storage->create(['name' => $name, 'mail' => $email, 'status' => 1, 'pass' => bin2hex(random_bytes(32)), 'roles' => []]);
+          if ($user->validate()->count()) {
+            throw new \RuntimeException('Account validation failed; no account created.');
+          }
+          $user->save();
+          if (!_user_mail_notify('register_admin_created', $user)) {
+            throw new \RuntimeException('Account created, but invitation mail failed. Do not rerun without inspecting account status.');
+          }
+          echo 'Regular user created; Drupal accepted invitation mail.' . PHP_EOL;
+          PHP
+          )
+          PHP_CODE=${PHP_CODE/__INVITE_EMAIL__/$INVITE_EMAIL}
+          acli remote:drush "$PROD_ENV_ID" -- --uri=https://eeschandan1.prod.acquia-sites.com php:eval "$PHP_CODE"
