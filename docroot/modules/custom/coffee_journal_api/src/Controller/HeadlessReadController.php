@@ -58,6 +58,7 @@ final class HeadlessReadController extends ControllerBase {
           'id' => (int) $account->id(),
           'name' => $account->getDisplayName(),
           'email' => $user ? (string) $user->getEmail() : '',
+          'can_administer_users' => $account->hasPermission('administer users'),
           'can_create' => $this->entityTypeManager()
             ->getAccessControlHandler('node')
             ->createAccess('coffee_bean', $account),

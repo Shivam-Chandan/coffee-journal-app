@@ -76,6 +76,31 @@ coffee_journal_api.headless_session:
   options:
     no_cache: TRUE
 
+coffee_journal_api.headless_admin_users:
+  path: '/api/v1/admin/users'
+  defaults:
+    _controller: '\Drupal\coffee_journal_api\Controller\HeadlessAdminUsersController::listing'
+  methods: [GET]
+  requirements:
+    _permission: 'administer users'
+    _user_is_logged_in: 'TRUE'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+
+coffee_journal_api.headless_admin_user_create:
+  path: '/api/v1/admin/users'
+  defaults:
+    _controller: '\Drupal\coffee_journal_api\Controller\HeadlessAdminUsersController::createUser'
+  methods: [POST]
+  requirements:
+    _permission: 'administer users'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+
 coffee_journal_api.headless_beans:
   path: '/api/v1/beans'
   defaults:
