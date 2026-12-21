@@ -51,6 +51,7 @@ request, and keep the legacy endpoints intact for the existing Drupal UI.
 - `PUT /api/v1/brews/{uuid}/visibility`
 - `PUT|DELETE /api/v1/content/{uuid}/like` and `/bookmark`
 - `POST /api/v1/auth/login`, `/logout`, `/password-reset`
+- `POST /api/v1/auth/password-change` changes the signed-in account's password after verifying its current password.
 
 Writes require CSRF plus a session, take ownership from the session rather than
 the request body, run entity validation before saving, reject stale edits with
