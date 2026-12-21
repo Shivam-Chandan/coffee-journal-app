@@ -377,6 +377,9 @@
   }
   .cj-tab[aria-selected='true'] { background: var(--cj-surface); color: var(--cj-text); }
   .cj-profile__footer { margin-top: 32px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .cj-profile-password { margin-block: 16px; }
+  .cj-profile-password__form { max-width: 420px; }
+  .cj-profile-password__fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 }
 
 @media (min-width: 768px) {

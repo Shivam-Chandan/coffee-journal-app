@@ -7,6 +7,7 @@ import { BeanTile } from '../beans/BeanTile'
 import { BrewCardItem } from '../brews/BrewCardItem'
 import { useLogout, useSession } from '../auth/useAuth'
 import { AssistantConnectionControls } from './AssistantConnectionControls'
+import { ChangePassword } from './ChangePassword'
 
 const TABS = [
   { id: 'posts', label: 'Brews' },
@@ -32,6 +33,7 @@ export function ProfilePage() {
   return (
     <div>
       <ProfileHeader uid={account.id} name={account.name} email={account.email} />
+      <ChangePassword key={account.id} />
 
       <div className="cj-tabs" role="tablist" aria-label="Profile sections">
         {TABS.map((item) => (

@@ -61,3 +61,13 @@ export function usePasswordReset() {
       mutate('/api/v1/auth/password-reset', messageResponse, { method: 'POST', body: input }),
   })
 }
+
+/** Submit credentials without retaining them in the query mutation cache. */
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const result = await mutate('/api/v1/auth/password-change', messageResponse, {
+    method: 'POST',
+    body: { current_password: currentPassword, new_password: newPassword },
+  })
+  resetCsrfToken()
+  return result.data.message
+}

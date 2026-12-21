@@ -26,6 +26,7 @@ final class CsrfRoutesTest extends UnitTestCase {
     $expected = [
       '/api/scrape-coffee', '/api/places/search', '/api/brew/{node}/publish',
       '/api/brew/{node}/photo', '/api/likes/{node}', '/api/bookmarks/{node}',
+      '/api/v1/auth/password-change',
     ];
     $session = $this->createMock(SessionConfigurationInterface::class);
     $session->method('hasSession')->willReturn(TRUE);

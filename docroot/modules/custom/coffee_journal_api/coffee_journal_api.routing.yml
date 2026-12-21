@@ -201,6 +201,18 @@ coffee_journal_api.headless_password_reset:
   options:
     no_cache: TRUE
 
+coffee_journal_api.headless_password_change:
+  path: '/api/v1/auth/password-change'
+  defaults:
+    _controller: '\Drupal\coffee_journal_api\Controller\HeadlessAuthController::changePassword'
+  methods: [POST]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+
 coffee_journal_api.order_create:
   path: '/api/v1/beans/{uuid}/orders'
   defaults:

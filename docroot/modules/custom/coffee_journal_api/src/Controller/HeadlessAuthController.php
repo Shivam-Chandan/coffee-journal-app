@@ -7,6 +7,7 @@ namespace Drupal\coffee_journal_api\Controller;
 use Drupal\coffee_journal_api\Service\HeadlessPresenter;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Flood\FloodInterface;
+use Drupal\Core\Password\PasswordInterface;
 use Drupal\user\UserAuthenticationInterface;
 use Drupal\user\UserInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -14,7 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Session login and logout for the headless frontend.
+ * Session and password management for the headless frontend.
  *
  * Credential checking, password hashing, session handling and recovery mail all
  * stay in Drupal. This controller only adapts them to a JSON contract and keeps
@@ -26,6 +27,7 @@ final class HeadlessAuthController extends ControllerBase {
     private readonly HeadlessPresenter $presenter,
     private readonly UserAuthenticationInterface $userAuth,
     private readonly FloodInterface $flood,
+    private readonly PasswordInterface $passwordChecker,
   ) {}
 
   /**
@@ -36,6 +38,7 @@ final class HeadlessAuthController extends ControllerBase {
       $container->get('coffee_journal_api.presenter'),
       $container->get('user.auth'),
       $container->get('flood'),
+      $container->get('password'),
     );
   }
 
@@ -112,6 +115,62 @@ final class HeadlessAuthController extends ControllerBase {
     }
     user_logout();
     return $this->presenter->response(['data' => ['authenticated' => FALSE]]);
+  }
+
+  /**
+   * Changes the signed-in account's password after checking its current one.
+   */
+  public function changePassword(#[\SensitiveParameter] Request $request): JsonResponse {
+    $uid = (string) $this->currentUser()->id();
+    $account = $this->entityTypeManager()->getStorage('user')->load($uid);
+    if (!$account instanceof UserInterface || $account->isAnonymous() || !$account->isActive()) {
+      return $this->presenter->error('authentication_required', 'Please sign in to change your password.', 401);
+    }
+
+    $payload = $this->decode($request);
+    $current = is_string($payload['current_password'] ?? NULL) ? $payload['current_password'] : '';
+    $new = is_string($payload['new_password'] ?? NULL) ? $payload['new_password'] : '';
+    $fields = [];
+    if ($current === '') {
+      $fields['current_password'] = 'Enter your current password.';
+    }
+    // Drupal trims on save and the default PHP password backend uses bcrypt.
+    if (mb_strlen($new) < 15) {
+      $fields['new_password'] = 'Use at least 15 characters.';
+    }
+    elseif (strlen($new) > 72) {
+      $fields['new_password'] = 'Use a password no longer than 72 bytes (some characters take more than one byte).';
+    }
+    elseif (trim($new) !== $new || str_contains($new, "\0")) {
+      $fields['new_password'] = 'Use a password without leading or trailing whitespace or null characters.';
+    }
+    if ($fields) {
+      return $this->presenter->error('validation_failed', 'Check the password fields.', 422, $fields);
+    }
+
+    // Use a per-account budget even if the client switches IP addresses.
+    $config = $this->config('user.flood');
+    $event = 'coffee_journal_api.password_change';
+    $window = $config->get('user_window');
+    if (!$this->flood->isAllowed($event, $config->get('user_limit'), $window, $uid)) {
+      return $this->tooManyAttempts($window);
+    }
+    if (!$this->passwordChecker->check($current, $account->getPassword())) {
+      $this->flood->register($event, $window, $uid);
+      return $this->presenter->error('incorrect_password', 'Your current password is incorrect.', 422, [
+        'current_password' => 'Your current password is incorrect.',
+      ]);
+    }
+    if ($new === $current) {
+      return $this->presenter->error('validation_failed', 'Choose a different password.', 422, [
+        'new_password' => 'Choose a password different from your current password.',
+      ]);
+    }
+
+    // Core hashes the password, retires other sessions and migrates this one.
+    $account->setPassword($new)->save();
+    $this->flood->clear($event, $uid);
+    return $this->presenter->response(['data' => ['message' => 'Your password was changed.']]);
   }
 
   /**
