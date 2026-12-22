@@ -167,8 +167,16 @@ final class OAuthFlowTest extends KernelTestBase {
     $this->owner->block()->save();
     $this->assertNull($server->verify($tokens['access_token']));
     $this->owner->activate()->save();
-    new Settings(array_replace($this->runtime, ['coffee_journal_connector_account_uuid' => $this->other->uuid()]));
-    $this->assertNull($server->verify($tokens['access_token']));
+    $verified = $server->verify($tokens['access_token']);
+    $this->assertNotNull($verified);
+    $this->assertSame($this->owner->uuid(), $verified['account']->uuid());
+    // Another active user sees their own disconnected state and cannot revoke owner's grant.
+    $grants = $this->container->get('coffee_journal_oauth.grants');
+    $otherStatus = $grants->status($this->other);
+    $this->assertTrue($otherStatus['enabled']);
+    $this->assertSame('not_connected', $otherStatus['providers'][0]['status']);
+    $grants->disconnect($this->other, 'chatgpt');
+    $this->assertNotNull($server->verify($tokens['access_token']));
   }
 
   public function testAnonymousMcpChallengeAndStableProfile(): void {
@@ -261,9 +269,18 @@ final class OAuthFlowTest extends KernelTestBase {
     $this->assertSame($this->owner->uuid(), $state->get('owner_uuid'));
     $this->assertFalse($state->has('server'), 'Private keys/server objects must not enter form cache.');
     $this->container->get('current_user')->setAccount($this->other);
+    $otherState = new \Drupal\Core\Form\FormState();
+    $form->buildForm([], $otherState, $this->query());
+    $this->assertSame($this->other->uuid(), $otherState->get('owner_uuid'));
+    try {
+      $form->submitForm($build, $state);
+      $this->fail('A different account must not submit another account consent form.');
+    }
+    catch (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException) { $this->addToAssertionCount(1); }
+    $this->container->get('current_user')->setAccount(new \Drupal\Core\Session\AnonymousUserSession());
     try {
       $form->buildForm([], new \Drupal\Core\Form\FormState(), $this->query());
-      $this->fail('A different account must not authorize the pilot.');
+      $this->fail('Anonymous users must not access consent.');
     }
     catch (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException) { $this->addToAssertionCount(1); }
     $routes = \Symfony\Component\Yaml\Yaml::parseFile(DRUPAL_ROOT . '/modules/custom/coffee_journal_oauth/coffee_journal_oauth.routing.yml');

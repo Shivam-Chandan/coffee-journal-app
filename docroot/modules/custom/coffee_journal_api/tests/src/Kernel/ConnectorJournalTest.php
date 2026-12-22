@@ -312,21 +312,25 @@ final class ConnectorJournalTest extends KernelTestBase {
     $this->assertSame($expected, $fields);
   }
 
-  public function testChatgptLauncherIsOnlyExposedForTheEnabledPilot(): void {
+  public function testChatgptLauncherIsExposedForAllActiveUsers(): void {
     $connections = $this->container->get('coffee_journal_api.connections');
     $url = 'https://chatgpt.com/plugins/plugins_6ae669f6c27081919016002e9934f120';
+    $claudeUrl = 'https://claude.ai/customize/connectors';
     $this->assertSame($url, $connections->chatgptAppUrl($this->owner));
-    $this->assertNull($connections->chatgptAppUrl($this->other));
+    $this->assertSame($url, $connections->chatgptAppUrl($this->other));
+    $this->assertSame($claudeUrl, $connections->claudeConnectorsUrl($this->other));
     $this->assertNull($connections->chatgptAppUrl(new \Drupal\Core\Session\AnonymousUserSession()));
+    $this->assertNull($connections->claudeConnectorsUrl(new \Drupal\Core\Session\AnonymousUserSession()));
     $read = HeadlessReadController::create($this->container);
     $this->assertSame($url, $this->body($read->profile())['data']['chatgpt_app_url']);
     $this->container->get('current_user')->setAccount($this->other);
-    $this->assertNull($this->body($read->profile())['data']['chatgpt_app_url']);
-    $this->owner->block()->save();
-    $this->assertNull($connections->chatgptAppUrl($this->owner));
-    $this->owner->activate()->save();
+    $this->assertSame($url, $this->body($read->profile())['data']['chatgpt_app_url']);
+    $this->assertSame($claudeUrl, $this->body($read->profile())['data']['claude_connectors_url']);
+    $this->other->block()->save();
+    $this->assertNull($connections->chatgptAppUrl($this->other));
+    $this->other->activate()->save();
     new Settings(['hash_salt' => 'kernel-only']);
-    $this->assertNull($connections->chatgptAppUrl($this->owner));
+    $this->assertSame($url, $connections->chatgptAppUrl($this->owner));
   }
 
   private function mcpBody(\Symfony\Component\HttpFoundation\Response $response): array {

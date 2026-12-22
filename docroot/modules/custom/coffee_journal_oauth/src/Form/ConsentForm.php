@@ -32,9 +32,9 @@ final class ConsentForm extends FormBase {
   public function getFormId(): string { return 'coffee_journal_oauth_consent'; }
 
   public function buildForm(array $form, FormStateInterface $form_state, array $query = []): array {
-    $pilot = $this->connections->pilot();
-    if (!$pilot || (int) $pilot->id() !== (int) $this->currentUser()->id()) {
-      throw new AccessDeniedHttpException('This account is not enabled for the personal connection.');
+    $user = $this->connections->activeUser($this->currentUser());
+    if (!$user) {
+      throw new AccessDeniedHttpException('Sign in with an active account to authorize assistant access.');
     }
     $request = $this->server->authorize($query);
     // Resolve predefined and metadata document clients alike, so the consent
@@ -45,7 +45,7 @@ final class ConsentForm extends FormBase {
     }
     $provider = $client['provider'];
     $form_state->set('oauth_query', $query);
-    $form_state->set('owner_uuid', $pilot->uuid());
+    $form_state->set('owner_uuid', $user->uuid());
     $form['#cache']['max-age'] = 0;
     // Name the requesting assistant and the callback host the code returns to.
     $form['intro'] = ['#type' => 'item', '#plain_text' => $this->t('Allow @provider to access your coffee journal?', [
@@ -63,8 +63,8 @@ final class ConsentForm extends FormBase {
   }
 
   public function submitForm(array &$form, FormStateInterface $form_state): void {
-    $pilot = $this->connections->pilot();
-    if (!$pilot || $pilot->uuid() !== $form_state->get('owner_uuid') || (int) $pilot->id() !== (int) $this->currentUser()->id()) {
+    $user = $this->connections->activeUser($this->currentUser());
+    if (!$user || $user->uuid() !== $form_state->get('owner_uuid')) {
       throw new AccessDeniedHttpException();
     }
     $form_state->setResponse($this->server->complete($form_state->get('oauth_query'), $this->currentUser(), (bool) $form_state->getTriggeringElement()['#approved']));

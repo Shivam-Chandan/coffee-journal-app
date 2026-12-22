@@ -121,7 +121,6 @@ function AccountSettings({ uid, logout }: { uid: number; logout: ReturnType<type
               <Icon name="sparkles" />
               Assistant connectors
             </h3>
-            <span className="cj-chip">Pilot</span>
           </div>
           {connections?.enabled ? (
             <AssistantConnectionControls

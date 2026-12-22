@@ -49,10 +49,6 @@ export function BeanDetailPage() {
     <article className="cj-detail">
       <Link to="/my-coffees" className="cj-back"><Icon name="back" />Journal</Link>
 
-      <div className="cj-detail__art" data-roast={bean.roast} aria-hidden="true">
-        <Icon name="bean" />
-      </div>
-
       <header className="cj-detail__header">
         <div>
           {(bean.brand || bean.estate) && (
@@ -76,7 +72,12 @@ export function BeanDetailPage() {
 
       <div className="cj-chip-row">
         <ProvenanceBadge provenance={bean.provenance} detail />
-        {bean.roast && <span className="cj-chip cj-chip--filled">{ROAST_LABELS[bean.roast] ?? bean.roast}</span>}
+        {bean.roast && (
+          <span className="cj-chip cj-chip--filled">
+            <span className="cj-roast-dot" data-roast={bean.roast} aria-hidden="true" />
+            {ROAST_LABELS[bean.roast] ?? bean.roast}
+          </span>
+        )}
         {bean.form_factor && <span className="cj-chip">{bean.form_factor === 'ground' ? 'Ground' : 'Whole bean'}</span>}
         {bean.quantity !== null && <span className="cj-chip">{bean.quantity}{bean.quantity_unit}</span>}
         {bean.purchase_date && <span className="cj-chip">{formatDate(bean.purchase_date)}</span>}

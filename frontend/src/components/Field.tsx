@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { Icon } from './Icon'
 
 interface BaseProps {
   label: string
@@ -40,6 +41,9 @@ export function TextField({
   inputMode?: 'text' | 'decimal' | 'numeric' | 'email' | 'url'
 }) {
   const id = useId()
+  const [revealed, setRevealed] = useState(false)
+  const isPassword = !multiline && type === 'password'
+  const effectiveType = isPassword && revealed ? 'text' : type
   const described = [base.hint ? `${id}-hint` : '', base.error ? `${id}-error` : ''].filter(Boolean).join(' ')
   return (
     <Shell {...base} id={id}>
@@ -55,6 +59,31 @@ export function TextField({
           aria-required={base.required || undefined}
           onChange={(event) => onChange(event.target.value)}
         />
+      ) : isPassword ? (
+        <div className="cj-input-wrap">
+          <input
+            id={id}
+            className="cj-input cj-input--has-action"
+            type={effectiveType}
+            inputMode={inputMode}
+            value={value}
+            placeholder={placeholder}
+            autoComplete={autoComplete}
+            aria-invalid={base.error ? true : undefined}
+            aria-describedby={described || undefined}
+            aria-required={base.required || undefined}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          <button
+            type="button"
+            className="cj-input-action"
+            aria-label={revealed ? 'Hide password' : 'Show password'}
+            aria-pressed={revealed}
+            onClick={() => setRevealed((current) => !current)}
+          >
+            <Icon name={revealed ? 'eyeOff' : 'eye'} />
+          </button>
+        </div>
       ) : (
         <input
           id={id}

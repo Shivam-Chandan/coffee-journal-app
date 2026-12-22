@@ -43,11 +43,11 @@ export function BrewDetailPage() {
     <article className="cj-detail">
       <Link to="/feed" className="cj-back"><Icon name="back" />Feed</Link>
 
-      <div className="cj-detail__art" aria-hidden="true">
-        {brew.photo
-          ? <img className="cj-detail__photo" src={brew.photo.url} alt="" width={brew.photo.width ?? undefined} height={brew.photo.height ?? undefined} />
-          : <Icon name="coffee" />}
-      </div>
+      {brew.photo && (
+        <div className="cj-detail__art" aria-hidden="true">
+          <img className="cj-detail__photo" src={brew.photo.url} alt="" width={brew.photo.width ?? undefined} height={brew.photo.height ?? undefined} />
+        </div>
+      )}
 
       <header className="cj-detail__header">
         <div>

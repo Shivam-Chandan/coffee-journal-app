@@ -21,9 +21,6 @@ final class OAuthCommands extends DrushCommands {
     }
     \Drupal::service('coffee_journal_oauth.server')->server();
     $settings->keyPath('public');
-    if (!\Drupal::service('coffee_journal_api.connections')->pilot()) {
-      throw new \RuntimeException('An active journal pilot account must be configured.');
-    }
     $this->output()->writeln('OAuth runtime configuration validated for ' . $settings->issuer());
     $this->output()->writeln('MCP resource: ' . $settings->resource());
     $this->output()->writeln('Registration: predefined client. Obtain the exact callback and client settings from ChatGPT before connecting.');
