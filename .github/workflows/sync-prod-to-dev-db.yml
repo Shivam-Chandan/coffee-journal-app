@@ -1,0 +1,107 @@
+---
+# =============================================================================
+# Sync Prod DB to Dev — Manual Acquia Database Copy
+# =============================================================================
+# Copies the Acquia production database to the dev environment using existing
+# repository secrets. Trigger manually from GitHub Actions or via `gh workflow run`.
+# =============================================================================
+
+name: Sync Prod DB to Dev
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-prod-to-dev-db
+  cancel-in-progress: false
+
+jobs:
+  copy-db:
+    name: Copy Prod DB -> Dev
+    runs-on: ubuntu-24.04
+    environment:
+      name: acquia-dev
+      url: https://eeschandan1dev.prod.acquia-sites.com
+
+    steps:
+      - name: Install Acquia CLI
+        run: |
+          curl -sSL \
+            https://github.com/acquia/cli/releases/latest/download/acli.phar \
+            -o /usr/local/bin/acli
+          chmod +x /usr/local/bin/acli
+          acli --version
+
+      - name: Authenticate with Acquia Cloud API
+        env:
+          ACQUIA_CLI_KEY: ${{ secrets.ACQUIA_CLI_KEY }}
+          ACQUIA_CLI_SECRET: ${{ secrets.ACQUIA_CLI_SECRET }}
+        run: |
+          acli auth:login \
+            --key="${ACQUIA_CLI_KEY}" \
+            --secret="${ACQUIA_CLI_SECRET}" \
+            --no-interaction
+
+      - name: Copy production database to dev
+        env:
+          ACQUIA_PROD_ENV_UUID: ${{ secrets.ACQUIA_PROD_ENV_UUID }}
+          ACQUIA_DEV_ENV_UUID: ${{ secrets.ACQUIA_DEV_ENV_UUID }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${ACQUIA_PROD_ENV_UUID}" || -z "${ACQUIA_DEV_ENV_UUID}" ]]; then
+            echo "ERROR: ACQUIA_PROD_ENV_UUID and ACQUIA_DEV_ENV_UUID secrets are required."
+            exit 1
+          fi
+
+          if [[ "${ACQUIA_PROD_ENV_UUID}" == "${ACQUIA_DEV_ENV_UUID}" ]]; then
+            echo "ERROR: Source and destination environment UUIDs match. Refusing to copy."
+            exit 1
+          fi
+
+          SRC_NAME="$(acli api:environments:find "${ACQUIA_PROD_ENV_UUID}" --no-interaction | jq -r '.name')"
+          DEST_NAME="$(acli api:environments:find "${ACQUIA_DEV_ENV_UUID}" --no-interaction | jq -r '.name')"
+
+          echo "==> Source environment     : ${SRC_NAME} (${ACQUIA_PROD_ENV_UUID})"
+          echo "==> Destination environment: ${DEST_NAME} (${ACQUIA_DEV_ENV_UUID})"
+
+          if [[ "${DEST_NAME}" == "prod" || "${DEST_NAME}" != "dev" ]]; then
+            echo "ERROR: Destination environment must be 'dev', got '${DEST_NAME}'. Refusing to overwrite."
+            exit 1
+          fi
+
+          DB_NAME="$(acli api:environments:database-list "${ACQUIA_PROD_ENV_UUID}" --no-interaction | jq -r '(if type == "array" then . else ._embedded.items end)[0].name')"
+          if [[ -z "${DB_NAME}" || "${DB_NAME}" == "null" ]]; then
+            echo "ERROR: Could not resolve database name from source environment."
+            exit 1
+          fi
+
+          # Confirm the database also exists on dev.
+          DEV_HAS_DB="$(acli api:environments:database-list "${ACQUIA_DEV_ENV_UUID}" --no-interaction | jq -r --arg db "${DB_NAME}" '(if type == "array" then . else ._embedded.items end) | map(select(.name == $db)) | length')"
+          if [[ "${DEV_HAS_DB}" -lt 1 ]]; then
+            echo "ERROR: Database '${DB_NAME}' not found on destination environment '${DEST_NAME}'."
+            exit 1
+          fi
+
+          echo "==> Copying database '${DB_NAME}' from ${SRC_NAME} to ${DEST_NAME} and waiting for completion..."
+          acli api:environments:database-copy \
+            "${ACQUIA_DEV_ENV_UUID}" \
+            "${DB_NAME}" \
+            "${ACQUIA_PROD_ENV_UUID}" \
+            --task-wait \
+            --no-interaction
+
+          echo "==> Database copy completed successfully."
+          {
+            echo "### Prod DB → Dev Copy Complete"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Database | \`${DB_NAME}\` |"
+            echo "| Source | \`${SRC_NAME}\` |"
+            echo "| Destination | \`${DEST_NAME}\` |"
+            echo "| Target URL | https://eeschandan1dev.prod.acquia-sites.com |"
+          } >> "$GITHUB_STEP_SUMMARY"
