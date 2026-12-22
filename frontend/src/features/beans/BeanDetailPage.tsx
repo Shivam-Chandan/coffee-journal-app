@@ -88,9 +88,9 @@ export function BeanDetailPage() {
           {bean.can_edit && <button type="button" className="cj-button cj-button--quiet" onClick={() => setAddingOrder(true)}><Icon name="plus" />Add order</button>}
         </div>
         {bean.current_order && bean.can_edit && (
-          <button type="button" className="cj-inline-button" disabled={complete.isPending}
+          <button type="button" className="cj-button cj-button--quiet cj-detail__order-action" disabled={complete.isPending}
             onClick={() => void complete.mutateAsync(bean.current_order!.id).catch(() => null)}>
-            {complete.isPending ? 'Saving…' : 'Mark current bag completed'}
+            <Icon name="check" />{complete.isPending ? 'Saving…' : 'Mark current bag completed'}
           </button>
         )}
         {complete.error && <FormError>{complete.error.message}</FormError>}

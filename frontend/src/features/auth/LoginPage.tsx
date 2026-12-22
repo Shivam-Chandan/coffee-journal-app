@@ -64,7 +64,6 @@ export function LoginPage() {
             value={identifier}
             onChange={setIdentifier}
             autoComplete="username"
-            inputMode="email"
             required
             error={fields.identifier || undefined}
           />
@@ -95,7 +94,6 @@ export function LoginPage() {
             value={identifier}
             onChange={setIdentifier}
             autoComplete="username"
-            inputMode="email"
             required
             error={fields.identifier || undefined}
           />

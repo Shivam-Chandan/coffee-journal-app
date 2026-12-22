@@ -9,8 +9,18 @@ export function AppShell() {
   const queryClient = useQueryClient()
   const accountId = account?.id ?? null
   const previousAccount = useRef<number | null | undefined>(undefined)
-  const path = useRouterState({ select: (state) => state.location.pathname })
+  const { path, tab } = useRouterState({
+    select: (state) => ({
+      path: state.location.pathname,
+      tab: new URLSearchParams(state.location.searchStr).get('tab'),
+    }),
+  })
   const [light, setLight] = useState(() => document.documentElement.classList.contains('light-mode'))
+  const feedActive = path === '/feed' || (path.startsWith('/brews/') && path !== '/brews/new')
+  const journalActive = path === '/my-coffees' || (path.startsWith('/beans/') && path !== '/beans/new')
+  const addActive = path === '/add' || path === '/beans/new' || path === '/brews/new'
+  const profileActive = path === '/user/profile' && tab !== 'saved'
+  const savedActive = path === '/user/profile' && tab === 'saved'
 
   useEffect(() => {
     // A late response must never surface under a different account's key.
@@ -72,21 +82,26 @@ export function AppShell() {
         <div className="cj-bottom-nav__group">
           <Link
             to="/feed"
-            className="cj-bottom-nav__item"
-            activeProps={{ className: 'is-active', 'aria-current': 'page' }}
+            className={`cj-bottom-nav__item${feedActive ? ' is-active' : ''}`}
+            aria-current={feedActive ? 'page' : undefined}
           >
             <Icon name="feed" /><span>Feed</span>
           </Link>
           <Link
             to="/my-coffees"
-            className="cj-bottom-nav__item"
-            activeProps={{ className: 'is-active', 'aria-current': 'page' }}
+            className={`cj-bottom-nav__item${journalActive ? ' is-active' : ''}`}
+            aria-current={journalActive ? 'page' : undefined}
           >
             <Icon name="journal" /><span>Journal</span>
           </Link>
         </div>
         <div className="cj-bottom-nav__fab-slot">
-          <Link to="/add" className="cj-fab" aria-label="Add coffee or brew" aria-current={path === '/add' ? 'page' : undefined}>
+          <Link
+            to="/add"
+            className={`cj-fab${addActive ? ' is-active' : ''}`}
+            aria-label="Add coffee or brew"
+            aria-current={addActive ? 'page' : undefined}
+          >
             <Icon name="plus" />
           </Link>
         </div>
@@ -94,18 +109,16 @@ export function AppShell() {
           <Link
             to={account ? '/user/profile' : '/login'}
             search={account ? { tab: 'posts' as const } : { redirect: '/user/profile' }}
-            className="cj-bottom-nav__item"
-            activeProps={{ className: 'is-active', 'aria-current': 'page' }}
-            activeOptions={{ exact: true, includeSearch: true }}
+            className={`cj-bottom-nav__item${profileActive ? ' is-active' : ''}`}
+            aria-current={profileActive ? 'page' : undefined}
           >
             <Icon name="user" /><span>{account ? 'Profile' : 'Sign in'}</span>
           </Link>
           <Link
             to={account ? '/user/profile' : '/login'}
             search={account ? { tab: 'saved' as const } : { redirect: '/user/profile?tab=saved' }}
-            className="cj-bottom-nav__item"
-            activeProps={{ className: 'is-active', 'aria-current': 'page' }}
-            activeOptions={{ exact: true, includeSearch: true }}
+            className={`cj-bottom-nav__item${savedActive ? ' is-active' : ''}`}
+            aria-current={savedActive ? 'page' : undefined}
           >
             <Icon name="bookmark" /><span>Saved</span>
           </Link>

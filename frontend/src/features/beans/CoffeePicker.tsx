@@ -22,13 +22,25 @@ export function CoffeePicker({ uid, value, onChange, onSelect, error }: {
   const choices = query.data?.data.slice(0, 10) ?? []
   const expanded = open && choices.length > 0
 
+  const describedBy = [error ? `${id}-error` : '', `${id}-hint`].filter(Boolean).join(' ')
+
   return (
-    <div className="cj-field cj-coffee-picker">
-      <label className="cj-field__label" htmlFor={id}>Coffee name</label>
+    <div className="cj-field cj-coffee-picker" data-invalid={error ? 'true' : undefined}>
+      <label className="cj-field__label" htmlFor={id}>
+        Coffee name
+        <span className="cj-field__required" aria-hidden="true">*</span>
+      </label>
+      <p id={`${id}-hint`} className="cj-field__hint" role="status">
+        {query.isError
+          ? 'Coffee search is unavailable. Retry before adding a repeat purchase.'
+          : query.isFetching
+            ? 'Searching your coffees…'
+            : 'Select a match to add an order, or enter a new coffee name.'}
+      </p>
       <input id={id} className="cj-input" role="combobox" aria-autocomplete="list"
         aria-expanded={expanded} aria-controls={`${id}-choices`}
         aria-activedescendant={expanded && active >= 0 && active < choices.length ? `${id}-${active}` : undefined}
-        aria-describedby={`${id}-hint`} aria-invalid={Boolean(error)} autoComplete="off"
+        aria-describedby={describedBy} aria-invalid={error ? true : undefined} aria-required="true" autoComplete="off"
         value={value} placeholder="Search your coffees or enter a new name" required
         onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
         onChange={(event) => { onChange(event.target.value); setActive(-1); setOpen(true) }}
@@ -54,9 +66,7 @@ export function CoffeePicker({ uid, value, onChange, onSelect, error }: {
           </li>
         ))}
       </ul>
-      <p id={`${id}-hint`} className="cj-field__hint" role="status">
-        {error || (query.isError ? 'Coffee search is unavailable. Retry before adding a repeat purchase.' : query.isFetching ? 'Searching your coffees…' : 'Select a match to add an order, or enter a new coffee name.')}
-      </p>
+      {error && <p id={`${id}-error`} className="cj-field__error" role="alert">{error}</p>}
     </div>
   )
 }

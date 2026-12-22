@@ -43,7 +43,7 @@ export function AssistantConnectionControls({ uid, initial, launchUrls }: {
     return (
       <p role="status">
         Connection status is unavailable.{' '}
-        <button type="button" onClick={() => void status.refetch()}>Try again</button>
+        <button type="button" className="cj-inline-button" onClick={() => void status.refetch()}>Try again</button>
       </p>
     )
   }

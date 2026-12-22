@@ -15,7 +15,7 @@ export function FeedPage() {
   const brews = query.data.pages.flatMap((page) => page.data)
 
   return (
-    <div>
+    <div className="cj-feed-page">
       <div className="cj-view-heading">
         <p className="cj-eyebrow">FROM THE COMMUNITY</p>
         <h1>The daily brew<span className="cj-heading-dot">.</span></h1>

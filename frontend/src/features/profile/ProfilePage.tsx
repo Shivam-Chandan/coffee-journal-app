@@ -36,7 +36,7 @@ export function ProfilePage() {
       <ChangePassword key={account.id} />
 
       <div className="cj-tabs" role="tablist" aria-label="Profile sections">
-        {TABS.map((item) => (
+        {TABS.map((item, index) => (
           <button
             key={item.id}
             type="button"
@@ -44,8 +44,21 @@ export function ProfilePage() {
             id={`tab-${item.id}`}
             aria-selected={tab === item.id}
             aria-controls={`panel-${item.id}`}
+            tabIndex={tab === item.id ? 0 : -1}
             className="cj-tab"
             onClick={() => void navigate({ to: '/user/profile', search: { tab: item.id } })}
+            onKeyDown={(event) => {
+              let nextIndex = -1
+              if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length
+              else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length
+              else if (event.key === 'Home') nextIndex = 0
+              else if (event.key === 'End') nextIndex = TABS.length - 1
+              if (nextIndex === -1) return
+              event.preventDefault()
+              const nextTab = TABS[nextIndex]
+              void navigate({ to: '/user/profile', search: { tab: nextTab.id } })
+              document.getElementById(`tab-${nextTab.id}`)?.focus()
+            }}
           >
             {item.label}
           </button>

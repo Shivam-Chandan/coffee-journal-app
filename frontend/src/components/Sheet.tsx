@@ -24,7 +24,8 @@ export function Sheet({
   useEffect(() => {
     restoreTo.current = document.activeElement as HTMLElement | null
     const node = sheet.current
-    node?.querySelector<HTMLElement>('[data-autofocus], input, select, textarea, button')?.focus()
+    const initialFocus = node?.querySelector<HTMLElement>('.cj-sheet__body [data-autofocus], .cj-sheet__body input, .cj-sheet__body select, .cj-sheet__body textarea')
+    ;(initialFocus ?? node)?.focus()
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
@@ -67,6 +68,7 @@ export function Sheet({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
         ref={sheet}
       >
         <div className="cj-sheet__header">

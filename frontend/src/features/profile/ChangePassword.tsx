@@ -33,7 +33,7 @@ export function ChangePassword() {
       <div id={formId} hidden={!open}>
         {open && <PasswordForm pending={pending} setPending={setPending} onSuccess={onSuccess} />}
       </div>
-      <div role="status">{message && <p className="cj-form-success">{message}</p>}</div>
+      <div role="status">{message && <p className="cj-form-success cj-profile-password__status">{message}</p>}</div>
     </div>
   )
 }

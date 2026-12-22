@@ -30,6 +30,7 @@ const paths = {
   timer: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></>,
   scale: <><path d="M6 21h12M12 3v18M4 9h16l-3 6H7Z" /><circle cx="12" cy="3" r="1" /></>,
   search: <><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></>,
+  chevron: <path d="m6 9 6 6 6-6" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof paths

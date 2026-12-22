@@ -8,7 +8,6 @@ interface BaseProps {
 }
 
 function Shell({ label, error, hint, required, id, children }: BaseProps & { id: string; children: ReactNode }) {
-  const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ')
   return (
     <div className="cj-field" data-invalid={error ? 'true' : undefined}>
       <label className="cj-field__label" htmlFor={id}>
@@ -16,7 +15,7 @@ function Shell({ label, error, hint, required, id, children }: BaseProps & { id:
         {required && <span className="cj-field__required" aria-hidden="true">*</span>}
       </label>
       {hint && <p className="cj-field__hint" id={`${id}-hint`}>{hint}</p>}
-      <div data-described-by={describedBy || undefined}>{children}</div>
+      <div>{children}</div>
       {error && <p className="cj-field__error" id={`${id}-error`} role="alert">{error}</p>}
     </div>
   )
