@@ -20,8 +20,8 @@ export function BrewCardItem({ brew, uid, canEngage }: { brew: BrewCard; uid: nu
         {!brew.is_public && <span className="cj-chip"><Icon name="lock" />Private</span>}
       </div>
 
-      <Link to="/brews/$brewId" params={{ brewId: brew.id }} className="cj-feed-card__media" aria-label={brew.title}>
-        {brew.photo ? (
+      {brew.photo && (
+        <Link to="/brews/$brewId" params={{ brewId: brew.id }} className="cj-feed-card__media" aria-label={brew.title}>
           <img
             className="cj-feed-card__photo"
             src={brew.photo.url}
@@ -30,10 +30,8 @@ export function BrewCardItem({ brew, uid, canEngage }: { brew: BrewCard; uid: nu
             alt=""
             loading="lazy"
           />
-        ) : (
-          <span className="cj-feed-card__hero" aria-hidden="true"><Icon name="coffee" /></span>
-        )}
-      </Link>
+        </Link>
+      )}
 
       <div className="cj-feed-card__body">
         <h3 className="cj-feed-card__title">

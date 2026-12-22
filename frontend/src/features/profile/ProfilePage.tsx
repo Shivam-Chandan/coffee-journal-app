@@ -31,42 +31,49 @@ export function ProfilePage() {
   }
 
   return (
-    <div>
+    <div className="cj-profile-page">
       <ProfileHeader uid={account.id} name={account.name} email={account.email} />
-      <ChangePassword key={account.id} />
 
-      <div className="cj-tabs" role="tablist" aria-label="Profile sections">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            id={`tab-${item.id}`}
-            aria-selected={tab === item.id}
-            aria-controls={`panel-${item.id}`}
-            className="cj-tab"
-            onClick={() => void navigate({ to: '/user/profile', search: { tab: item.id } })}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <section className="cj-profile-section" aria-label="Activity">
+        <div className="cj-tabs" role="tablist" aria-label="Profile sections">
+          {TABS.map((item, index) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`tab-${item.id}`}
+              aria-selected={tab === item.id}
+              aria-controls={`panel-${item.id}`}
+              tabIndex={tab === item.id ? 0 : -1}
+              className="cj-tab"
+              onClick={() => void navigate({ to: '/user/profile', search: { tab: item.id } })}
+              onKeyDown={(event) => {
+                let nextIndex = -1
+                if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length
+                else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length
+                else if (event.key === 'Home') nextIndex = 0
+                else if (event.key === 'End') nextIndex = TABS.length - 1
+                if (nextIndex === -1) return
+                event.preventDefault()
+                const nextTab = TABS[nextIndex]
+                void navigate({ to: '/user/profile', search: { tab: nextTab.id } })
+                document.getElementById(`tab-${nextTab.id}`)?.focus()
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
 
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === 'saved' ? <SavedTab uid={account.id} /> : <BrewsTab uid={account.id} />}
-      </div>
+        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+          {tab === 'saved' ? <SavedTab uid={account.id} /> : <BrewsTab uid={account.id} />}
+        </div>
+      </section>
 
-      <div className="cj-profile__footer">
-        <button
-          type="button"
-          className="cj-button cj-button--quiet"
-          disabled={logout.isPending}
-          onClick={() => logout.mutate()}
-        >
-          <Icon name="logout" />{logout.isPending ? 'Signing out…' : 'Sign out'}
-        </button>
-        {logout.isError && <p className="cj-field__error" role="alert">Could not sign out. Please try again.</p>}
-      </div>
+      <AccountSettings
+        uid={account.id}
+        logout={logout}
+      />
     </div>
   )
 }
@@ -74,61 +81,99 @@ export function ProfilePage() {
 function ProfileHeader({ uid, name, email }: { uid: number; name: string; email: string }) {
   const query = useQuery(profileQuery(uid))
   const stats = query.data?.data.stats
+  return (
+    <header className="cj-profile-card">
+      <div className="cj-profile-card__identity">
+        <span className="cj-profile__avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+        <div className="cj-profile-card__text">
+          <h1 className="cj-profile__name">{name}</h1>
+          <p className="cj-profile__meta">{email}</p>
+        </div>
+      </div>
+      <dl className="cj-stat-strip">
+        <Stat label="Coffees" value={stats?.beans} />
+        <Stat label="Brews" value={stats?.brews} />
+        <Stat label="Likes" value={stats?.likes} />
+      </dl>
+    </header>
+  )
+}
+
+function AccountSettings({ uid, logout }: { uid: number; logout: ReturnType<typeof useLogout> }) {
+  const query = useQuery(profileQuery(uid))
   const chatgptAppUrl = query.data?.data.chatgpt_app_url
   const claudeConnectorsUrl = query.data?.data.claude_connectors_url
   const connections = query.data?.data.assistant_connections
+  const hasConnectors = Boolean(chatgptAppUrl || connections?.enabled)
   const isIPhone = typeof navigator !== 'undefined' && /iPhone|iPod/.test(navigator.userAgent)
-  // Native plugin-page routing needs verification on the installed iOS client.
-  // Never automatically fall back to Safari: it has a separate login session.
   const chatgptLaunchUrl = isIPhone && chatgptAppUrl
     ? chatgptAppUrl.replace(/^https:\/\/chatgpt\.com\//, 'chatgpt://')
     : chatgptAppUrl ?? undefined
+
   return (
-    <>
-      <header className="cj-profile">
-        <span className="cj-profile__avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
-        <h1 className="cj-profile__name">{name}</h1>
-        <p className="cj-profile__meta">{email}</p>
-        <dl className="cj-stat-row">
-          <Stat label="Coffees" value={stats?.beans} />
-          <Stat label="Brews" value={stats?.brews} />
-          <Stat label="Likes" value={stats?.likes} />
-        </dl>
-      </header>
-      {(chatgptAppUrl || connections?.enabled) && (
-        <section className="cj-profile-connection" aria-labelledby="assistant-connection-title">
-          <div className="cj-profile-connection__text">
-            <h2 id="assistant-connection-title"><Icon name="sparkles" />Coffee Journal in your assistants</h2>
-            {connections?.enabled
-              ? (
-                <AssistantConnectionControls
-                  uid={uid}
-                  initial={connections}
-                  launchUrls={{
-                    chatgpt: chatgptLaunchUrl,
-                    claude: claudeConnectorsUrl ?? undefined,
-                  }}
-                />
-              )
-              : <p>Open your ChatGPT app to read and add coffees. First-time setup uses your personal connection token in the plugin’s credential settings.</p>}
+    <section className="cj-profile-section" aria-labelledby="account-heading">
+      <h2 className="cj-section-heading cj-profile-section__heading" id="account-heading">Account</h2>
+
+      {hasConnectors && (
+        <section className="cj-settings-card" aria-labelledby="assistant-connection-title">
+          <div className="cj-settings-card__head">
+            <h3 id="assistant-connection-title">
+              <Icon name="sparkles" />
+              Assistant connectors
+            </h3>
           </div>
-          {chatgptAppUrl && !connections?.enabled && (
-            <a href={chatgptLaunchUrl} className="cj-button cj-button--primary">
-              <Icon name="link" />Open ChatGPT
-            </a>
+          {connections?.enabled ? (
+            <AssistantConnectionControls
+              uid={uid}
+              initial={connections}
+              launchUrls={{
+                chatgpt: chatgptLaunchUrl,
+                claude: claudeConnectorsUrl ?? undefined,
+              }}
+            />
+          ) : (
+            chatgptAppUrl && (
+              <div className="cj-assistant-row">
+                <div className="cj-assistant-row__info">
+                  <strong>ChatGPT</strong>
+                  <p className="cj-assistant-row__meta">Use your personal connector token inside ChatGPT.</p>
+                </div>
+                <a href={chatgptLaunchUrl} className="cj-button cj-button--quiet cj-button--compact">
+                  <Icon name="link" />Open
+                </a>
+              </div>
+            )
           )}
-          {chatgptAppUrl && isIPhone && <p>If the plugin does not open, select Coffee Journal from Plugins inside the ChatGPT app.</p>}
+          {chatgptAppUrl && isIPhone && (
+            <p className="cj-settings-card__note">On iPhone, open Coffee Journal from Plugins inside ChatGPT if the deep link does not launch.</p>
+          )}
         </section>
       )}
-    </>
+
+      <div className="cj-settings-card">
+        <ChangePassword key={uid} />
+        <div className="cj-settings-row cj-settings-row--signout">
+          <button
+            type="button"
+            className="cj-settings-action cj-settings-action--danger"
+            disabled={logout.isPending}
+            onClick={() => logout.mutate()}
+          >
+            <Icon name="logout" />
+            <span>{logout.isPending ? 'Signing out…' : 'Sign out'}</span>
+          </button>
+          {logout.isError && <p className="cj-field__error" role="alert">Could not sign out. Please try again.</p>}
+        </div>
+      </div>
+    </section>
   )
 }
 
 function Stat({ label, value }: { label: string; value?: number }) {
   return (
-    <div className="cj-stat">
-      <dt className="cj-stat__label">{label}</dt>
-      <dd className="cj-stat__value">{value ?? '—'}</dd>
+    <div className="cj-stat-strip__item">
+      <dt className="cj-stat-strip__label">{label}</dt>
+      <dd className="cj-stat-strip__value">{value ?? '—'}</dd>
     </div>
   )
 }

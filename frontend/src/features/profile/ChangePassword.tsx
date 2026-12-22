@@ -16,10 +16,10 @@ export function ChangePassword() {
   }
 
   return (
-    <div className="cj-profile-password">
+    <div className="cj-settings-row">
       <button
         type="button"
-        className="cj-button cj-button--quiet"
+        className="cj-settings-action"
         aria-expanded={open}
         aria-controls={formId}
         disabled={pending}
@@ -28,12 +28,14 @@ export function ChangePassword() {
           setOpen(!open)
         }}
       >
-        <Icon name="lock" />Change password
+        <Icon name="lock" />
+        <span>Change password</span>
+        <Icon name="chevron" className={`cj-settings-chevron${open ? ' is-open' : ''}`} />
       </button>
-      <div id={formId} hidden={!open}>
+      <div id={formId} hidden={!open} className="cj-settings-row__panel">
         {open && <PasswordForm pending={pending} setPending={setPending} onSuccess={onSuccess} />}
       </div>
-      <div role="status">{message && <p className="cj-form-success">{message}</p>}</div>
+      <div role="status">{message && <p className="cj-form-success cj-profile-password__status">{message}</p>}</div>
     </div>
   )
 }

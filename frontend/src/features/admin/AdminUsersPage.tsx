@@ -94,10 +94,10 @@ function AdminUsers({ accountId }: { accountId: number }) {
           <div className="cj-form">
             <p className="cj-form-success" role="status">Account created for {created.user.name}.</p>
             <p className="cj-page-description">Share this Drupal link privately with {created.user.email}. They can use it once to sign in and set their password.</p>
-            <label className="cj-field__label">
-              One-time password setup link
-              <input className="cj-input" type="text" value={created.setup_url} readOnly onFocus={(event) => event.currentTarget.select()} />
-            </label>
+            <div className="cj-field">
+              <label className="cj-field__label" htmlFor="cj-admin-setup-url">One-time password setup link</label>
+              <input id="cj-admin-setup-url" className="cj-input" type="text" value={created.setup_url} readOnly onFocus={(event) => event.currentTarget.select()} />
+            </div>
             <div className="cj-admin-actions">
               <button className="cj-button cj-button--primary" type="button" onClick={() => void copyLink(created.setup_url)}>Copy setup link</button>
               <button className="cj-button cj-button--quiet" type="button" onClick={() => { createUser.reset(); setCopyStatus('') }}>Done</button>

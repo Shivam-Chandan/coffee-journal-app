@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { Icon } from './Icon'
 
 interface BaseProps {
   label: string
@@ -8,7 +9,6 @@ interface BaseProps {
 }
 
 function Shell({ label, error, hint, required, id, children }: BaseProps & { id: string; children: ReactNode }) {
-  const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ')
   return (
     <div className="cj-field" data-invalid={error ? 'true' : undefined}>
       <label className="cj-field__label" htmlFor={id}>
@@ -16,7 +16,7 @@ function Shell({ label, error, hint, required, id, children }: BaseProps & { id:
         {required && <span className="cj-field__required" aria-hidden="true">*</span>}
       </label>
       {hint && <p className="cj-field__hint" id={`${id}-hint`}>{hint}</p>}
-      <div data-described-by={describedBy || undefined}>{children}</div>
+      <div>{children}</div>
       {error && <p className="cj-field__error" id={`${id}-error`} role="alert">{error}</p>}
     </div>
   )
@@ -41,6 +41,9 @@ export function TextField({
   inputMode?: 'text' | 'decimal' | 'numeric' | 'email' | 'url'
 }) {
   const id = useId()
+  const [revealed, setRevealed] = useState(false)
+  const isPassword = !multiline && type === 'password'
+  const effectiveType = isPassword && revealed ? 'text' : type
   const described = [base.hint ? `${id}-hint` : '', base.error ? `${id}-error` : ''].filter(Boolean).join(' ')
   return (
     <Shell {...base} id={id}>
@@ -56,6 +59,31 @@ export function TextField({
           aria-required={base.required || undefined}
           onChange={(event) => onChange(event.target.value)}
         />
+      ) : isPassword ? (
+        <div className="cj-input-wrap">
+          <input
+            id={id}
+            className="cj-input cj-input--has-action"
+            type={effectiveType}
+            inputMode={inputMode}
+            value={value}
+            placeholder={placeholder}
+            autoComplete={autoComplete}
+            aria-invalid={base.error ? true : undefined}
+            aria-describedby={described || undefined}
+            aria-required={base.required || undefined}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          <button
+            type="button"
+            className="cj-input-action"
+            aria-label={revealed ? 'Hide password' : 'Show password'}
+            aria-pressed={revealed}
+            onClick={() => setRevealed((current) => !current)}
+          >
+            <Icon name={revealed ? 'eyeOff' : 'eye'} />
+          </button>
+        </div>
       ) : (
         <input
           id={id}

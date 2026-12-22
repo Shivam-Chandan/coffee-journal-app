@@ -40,25 +40,40 @@ final class PersonalConnections {
   }
 
   /**
-   * Returns the app launcher only for the explicitly enabled personal account.
+   * Loads an active, non-anonymous user by UUID.
    */
-  public function chatgptAppUrl(AccountInterface $account): ?string {
-    if ($account->isAnonymous()) {
+  public function activeUserByUuid(string $uuid): ?UserInterface {
+    if ($uuid === '') {
       return NULL;
     }
-    $pilot = $this->pilot();
-    return $pilot && (int) $pilot->id() === (int) $account->id() ? self::CHATGPT_APP_URL : NULL;
+    $users = $this->entities->getStorage('user')->loadByProperties(['uuid' => $uuid]);
+    $user = reset($users);
+    return $user instanceof UserInterface && $user->isActive() && !$user->isAnonymous() ? $user : NULL;
   }
 
   /**
-   * Returns Claude's connector page only for the enabled personal account.
+   * Loads the active, non-anonymous user entity for the given session account.
    */
-  public function claudeConnectorsUrl(AccountInterface $account): ?string {
+  public function activeUser(AccountInterface $account): ?UserInterface {
     if ($account->isAnonymous()) {
       return NULL;
     }
-    $pilot = $this->pilot();
-    return $pilot && (int) $pilot->id() === (int) $account->id() ? self::CLAUDE_CONNECTORS_URL : NULL;
+    $user = $this->entities->getStorage('user')->load($account->id());
+    return $user instanceof UserInterface && $user->isActive() && !$user->isAnonymous() ? $user : NULL;
+  }
+
+  /**
+   * Returns the app launcher for any active authenticated account.
+   */
+  public function chatgptAppUrl(AccountInterface $account): ?string {
+    return $this->activeUser($account) ? self::CHATGPT_APP_URL : NULL;
+  }
+
+  /**
+   * Returns Claude's connector page for any active authenticated account.
+   */
+  public function claudeConnectorsUrl(AccountInterface $account): ?string {
+    return $this->activeUser($account) ? self::CLAUDE_CONNECTORS_URL : NULL;
   }
 
   public function issue(string $provider = 'chatgpt', int $days = 90, array $scopes = ['beans:read', 'beans:create', 'beans:update']): array {

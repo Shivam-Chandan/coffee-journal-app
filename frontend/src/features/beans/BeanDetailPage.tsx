@@ -8,6 +8,7 @@ import { FormError } from '../../components/Field'
 import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Sheet'
 import { State } from '../../components/State'
+import { useToast } from '../../components/Toast'
 import { BrewCardItem } from '../brews/BrewCardItem'
 import { useSession } from '../auth/useAuth'
 import { ROAST_LABELS } from './labels'
@@ -22,6 +23,7 @@ export function BeanDetailPage() {
   const query = useQuery({ ...beanQuery(uid, beanId), enabled: !isPending })
   const remove = useDeleteEntry(uid, 'beans')
   const navigate = useNavigate()
+  const toast = useToast()
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [addingOrder, setAddingOrder] = useState(false)
@@ -47,10 +49,6 @@ export function BeanDetailPage() {
     <article className="cj-detail">
       <Link to="/my-coffees" className="cj-back"><Icon name="back" />Journal</Link>
 
-      <div className="cj-detail__art" data-roast={bean.roast} aria-hidden="true">
-        <Icon name="bean" />
-      </div>
-
       <header className="cj-detail__header">
         <div>
           {(bean.brand || bean.estate) && (
@@ -74,7 +72,12 @@ export function BeanDetailPage() {
 
       <div className="cj-chip-row">
         <ProvenanceBadge provenance={bean.provenance} detail />
-        {bean.roast && <span className="cj-chip cj-chip--filled">{ROAST_LABELS[bean.roast] ?? bean.roast}</span>}
+        {bean.roast && (
+          <span className="cj-chip cj-chip--filled">
+            <span className="cj-roast-dot" data-roast={bean.roast} aria-hidden="true" />
+            {ROAST_LABELS[bean.roast] ?? bean.roast}
+          </span>
+        )}
         {bean.form_factor && <span className="cj-chip">{bean.form_factor === 'ground' ? 'Ground' : 'Whole bean'}</span>}
         {bean.quantity !== null && <span className="cj-chip">{bean.quantity}{bean.quantity_unit}</span>}
         {bean.purchase_date && <span className="cj-chip">{formatDate(bean.purchase_date)}</span>}
@@ -88,9 +91,12 @@ export function BeanDetailPage() {
           {bean.can_edit && <button type="button" className="cj-button cj-button--quiet" onClick={() => setAddingOrder(true)}><Icon name="plus" />Add order</button>}
         </div>
         {bean.current_order && bean.can_edit && (
-          <button type="button" className="cj-inline-button" disabled={complete.isPending}
-            onClick={() => void complete.mutateAsync(bean.current_order!.id).catch(() => null)}>
-            {complete.isPending ? 'Saving…' : 'Mark current bag completed'}
+          <button type="button" className="cj-button cj-button--quiet cj-detail__order-action" disabled={complete.isPending}
+            onClick={async () => {
+              const result = await complete.mutateAsync(bean.current_order!.id).catch(() => null)
+              if (result) toast('Bag marked completed')
+            }}>
+            <Icon name="check" />{complete.isPending ? 'Saving…' : 'Mark current bag completed'}
           </button>
         )}
         {complete.error && <FormError>{complete.error.message}</FormError>}
@@ -134,12 +140,12 @@ export function BeanDetailPage() {
 
       {editing && (
         <Sheet title="Edit coffee" onClose={() => setEditing(false)}>
-          <BeanForm uid={uid} bean={bean} onDone={() => setEditing(false)} />
+          <BeanForm uid={uid} bean={bean} onDone={() => { setEditing(false); toast('Coffee updated') }} />
         </Sheet>
       )}
       {addingOrder && (
         <Sheet title="Add order" onClose={() => setAddingOrder(false)}>
-          <BeanForm uid={uid} orderFor={bean} onDone={() => setAddingOrder(false)} />
+          <BeanForm uid={uid} orderFor={bean} onDone={() => { setAddingOrder(false); toast('Order added') }} />
         </Sheet>
       )}
 
@@ -157,7 +163,10 @@ export function BeanDetailPage() {
               disabled={remove.isPending}
               onClick={async () => {
                 const result = await remove.mutateAsync(bean.id).catch(() => null)
-                if (result) await navigate({ to: '/my-coffees' })
+                if (result) {
+                  toast('Coffee deleted')
+                  await navigate({ to: '/my-coffees' })
+                }
               }}
             >
               {remove.isPending ? 'Deleting…' : 'Delete coffee'}

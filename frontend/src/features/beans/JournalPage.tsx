@@ -27,13 +27,16 @@ function Journal({ uid }: { uid: number }) {
   if (query.isError) return <State title={query.error.message} retry={() => void query.refetch()} />
 
   const beans = query.data.pages.flatMap((page) => page.data)
+  const activeCount = beans.filter((bean) => !bean.finished).length
+  const avgRating = beans.length
+    ? (beans.reduce((sum, bean) => sum + bean.rating, 0) / beans.length).toFixed(1)
+    : '—'
 
   return (
     <div>
       <div className="cj-view-heading">
-        <p className="cj-eyebrow">YOUR DAILY RITUAL</p>
+        <p className="cj-eyebrow">YOUR COLLECTION</p>
         <h1>My journal<span className="cj-heading-dot">.</span></h1>
-        <p className="cj-page-description">Good coffee. Worth remembering.</p>
       </div>
 
       {beans.length === 0 ? (
@@ -43,12 +46,20 @@ function Journal({ uid }: { uid: number }) {
         </State>
       ) : (
         <>
-          <div className="cj-controls-row">
-            <span className="cj-section-label">Your collection</span>
-            <span className="cj-count">
-              {beans.length}{query.hasNextPage ? ' loaded' : ''} {beans.length === 1 ? 'coffee' : 'coffees'}
-            </span>
-          </div>
+          <dl className="cj-stat-strip cj-stat-strip--card" aria-label="Collection summary">
+            <div className="cj-stat-strip__item">
+              <dt className="cj-stat-strip__label">{query.hasNextPage ? 'Loaded' : 'Coffees'}</dt>
+              <dd className="cj-stat-strip__value">{beans.length}</dd>
+            </div>
+            <div className="cj-stat-strip__item">
+              <dt className="cj-stat-strip__label">Active bags</dt>
+              <dd className="cj-stat-strip__value">{activeCount}</dd>
+            </div>
+            <div className="cj-stat-strip__item">
+              <dt className="cj-stat-strip__label">Avg rating</dt>
+              <dd className="cj-stat-strip__value">{avgRating}</dd>
+            </div>
+          </dl>
           <div className="cj-journal-grid">
             {beans.map((bean) => <BeanTile key={bean.id} bean={bean} />)}
           </div>

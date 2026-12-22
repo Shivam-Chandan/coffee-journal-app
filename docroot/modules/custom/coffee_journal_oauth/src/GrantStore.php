@@ -52,18 +52,18 @@ final class GrantStore {
   }
 
   public function consent(AccountInterface $account, array $scopes, string $clientId): string {
-    $pilot = $this->connections->pilot();
-    if (!$pilot || (int) $pilot->id() !== (int) $account->id() || !$scopes
+    $user = $this->connections->activeUser($account);
+    if (!$user || !$scopes
       || array_diff($scopes, OAuthSettings::SCOPES) || $this->provider($clientId) === NULL) {
       throw OAuthServerException::accessDenied('This account cannot authorize the journal.');
     }
-    $key = 'coffee_oauth_consent:' . hash('sha256', $pilot->uuid() . $clientId);
+    $key = 'coffee_oauth_consent:' . hash('sha256', $user->uuid() . $clientId);
     if (!$this->lock->acquire($key, 30)) {
       throw OAuthServerException::serverError('Authorization is busy; try again.');
     }
     try {
       $record = $this->database->select('coffee_journal_oauth_grant', 'g')->fields('g')
-        ->condition('account_uuid', $pilot->uuid())->condition('client_id', $clientId)
+        ->condition('account_uuid', $user->uuid())->condition('client_id', $clientId)
         ->condition('revoked', 0)->condition('expires', time(), '>')->orderBy('created', 'DESC')->range(0, 1)->execute()->fetchAssoc();
       if ($record) {
         $scopes = array_unique(array_merge(explode(' ', $record['scopes']), $scopes));
@@ -72,7 +72,7 @@ final class GrantStore {
       }
       $id = bin2hex(random_bytes(16));
       $this->database->insert('coffee_journal_oauth_grant')->fields([
-        'id' => $id, 'account_uuid' => $pilot->uuid(), 'client_id' => $clientId,
+        'id' => $id, 'account_uuid' => $user->uuid(), 'client_id' => $clientId,
         'scopes' => implode(' ', $scopes), 'created' => time(), 'expires' => time() + 30 * 86400,
         'authorized' => 0, 'revoked' => 0,
       ])->execute();
@@ -85,13 +85,13 @@ final class GrantStore {
 
   public function grant(string $id, bool $authorized = FALSE): ?array {
     $record = $this->database->select('coffee_journal_oauth_grant', 'g')->fields('g')->condition('id', $id)->execute()->fetchAssoc();
-    $pilot = $this->connections->pilot();
+    $account = $record ? $this->connections->activeUserByUuid($record['account_uuid']) : NULL;
     $provider = $record ? $this->provider($record['client_id']) : NULL;
-    if (!$this->settings->enabled() || !$record || !$pilot || $provider === NULL || $record['account_uuid'] !== $pilot->uuid()
+    if (!$this->settings->enabled() || !$record || !$account || $provider === NULL
       || $record['revoked'] || (int) $record['expires'] <= time() || ($authorized && !$record['authorized'])) {
       return NULL;
     }
-    return ['id' => $id, 'account' => $pilot, 'scopes' => explode(' ', $record['scopes']),
+    return ['id' => $id, 'account' => $account, 'scopes' => explode(' ', $record['scopes']),
       'provider' => $provider, 'client_id' => $record['client_id'], 'auth_type' => 'oauth',
       'created' => (int) $record['created'], 'expires' => (int) $record['expires']];
   }
@@ -149,14 +149,14 @@ final class GrantStore {
    * Returns each configured provider's authorization status for this account.
    */
   public function status(AccountInterface $account): array {
-    $pilot = $this->connections->pilot();
-    if (!$pilot || (int) $pilot->id() !== (int) $account->id()) {
+    $user = $this->connections->activeUser($account);
+    if (!$user) {
       return ['enabled' => FALSE, 'providers' => []];
     }
     $providers = [];
     foreach ($this->clientsByProvider() as $provider => $clientIds) {
       $ids = $this->database->select('coffee_journal_oauth_grant', 'g')->fields('g', ['id'])
-        ->condition('account_uuid', $pilot->uuid())->condition('client_id', $clientIds, 'IN')
+        ->condition('account_uuid', $user->uuid())->condition('client_id', $clientIds, 'IN')
         ->condition('authorized', 1)->orderBy('created', 'DESC')->execute()->fetchCol();
       $entry = ['provider' => $provider, 'status' => $ids ? 'reconnect_required' : 'not_connected'];
       foreach ($ids as $id) {
@@ -172,15 +172,15 @@ final class GrantStore {
   }
 
   /**
-   * Revokes one provider's grants, leaving other assistants connected.
+   * Revokes one provider's grants for this account, leaving other users and assistants intact.
    */
   public function disconnect(AccountInterface $account, string $provider): void {
-    $pilot = $this->connections->pilot();
+    $user = $this->connections->activeUser($account);
     $clients = $this->clientsByProvider()[$provider] ?? [];
-    if (!$pilot || (int) $pilot->id() !== (int) $account->id() || !$clients) {
+    if (!$user || !$clients) {
       throw OAuthServerException::accessDenied();
     }
     $this->database->update('coffee_journal_oauth_grant')->fields(['revoked' => 1])
-      ->condition('account_uuid', $pilot->uuid())->condition('client_id', $clients, 'IN')->execute();
+      ->condition('account_uuid', $user->uuid())->condition('client_id', $clients, 'IN')->execute();
   }
 }
