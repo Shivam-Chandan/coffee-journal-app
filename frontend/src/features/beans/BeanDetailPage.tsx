@@ -8,6 +8,7 @@ import { FormError } from '../../components/Field'
 import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Sheet'
 import { State } from '../../components/State'
+import { useToast } from '../../components/Toast'
 import { BrewCardItem } from '../brews/BrewCardItem'
 import { useSession } from '../auth/useAuth'
 import { ROAST_LABELS } from './labels'
@@ -22,6 +23,7 @@ export function BeanDetailPage() {
   const query = useQuery({ ...beanQuery(uid, beanId), enabled: !isPending })
   const remove = useDeleteEntry(uid, 'beans')
   const navigate = useNavigate()
+  const toast = useToast()
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [addingOrder, setAddingOrder] = useState(false)
@@ -89,7 +91,10 @@ export function BeanDetailPage() {
         </div>
         {bean.current_order && bean.can_edit && (
           <button type="button" className="cj-button cj-button--quiet cj-detail__order-action" disabled={complete.isPending}
-            onClick={() => void complete.mutateAsync(bean.current_order!.id).catch(() => null)}>
+            onClick={async () => {
+              const result = await complete.mutateAsync(bean.current_order!.id).catch(() => null)
+              if (result) toast('Bag marked completed')
+            }}>
             <Icon name="check" />{complete.isPending ? 'Saving…' : 'Mark current bag completed'}
           </button>
         )}
@@ -134,12 +139,12 @@ export function BeanDetailPage() {
 
       {editing && (
         <Sheet title="Edit coffee" onClose={() => setEditing(false)}>
-          <BeanForm uid={uid} bean={bean} onDone={() => setEditing(false)} />
+          <BeanForm uid={uid} bean={bean} onDone={() => { setEditing(false); toast('Coffee updated') }} />
         </Sheet>
       )}
       {addingOrder && (
         <Sheet title="Add order" onClose={() => setAddingOrder(false)}>
-          <BeanForm uid={uid} orderFor={bean} onDone={() => setAddingOrder(false)} />
+          <BeanForm uid={uid} orderFor={bean} onDone={() => { setAddingOrder(false); toast('Order added') }} />
         </Sheet>
       )}
 
@@ -157,7 +162,10 @@ export function BeanDetailPage() {
               disabled={remove.isPending}
               onClick={async () => {
                 const result = await remove.mutateAsync(bean.id).catch(() => null)
-                if (result) await navigate({ to: '/my-coffees' })
+                if (result) {
+                  toast('Coffee deleted')
+                  await navigate({ to: '/my-coffees' })
+                }
               }}
             >
               {remove.isPending ? 'Deleting…' : 'Delete coffee'}

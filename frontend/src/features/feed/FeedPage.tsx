@@ -17,9 +17,8 @@ export function FeedPage() {
   return (
     <div className="cj-feed-page">
       <div className="cj-view-heading">
-        <p className="cj-eyebrow">FROM THE COMMUNITY</p>
-        <h1>The daily brew<span className="cj-heading-dot">.</span></h1>
-        <p className="cj-page-description">A little inspiration for your next cup.</p>
+        <p className="cj-eyebrow">COMMUNITY</p>
+        <h1>Feed<span className="cj-heading-dot">.</span></h1>
       </div>
 
       {brews.length === 0 ? (

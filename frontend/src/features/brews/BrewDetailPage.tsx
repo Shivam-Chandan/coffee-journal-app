@@ -8,6 +8,7 @@ import { FormError, TextField, ToggleField } from '../../components/Field'
 import { Icon } from '../../components/Icon'
 import { Sheet } from '../../components/Sheet'
 import { State } from '../../components/State'
+import { useToast } from '../../components/Toast'
 import { relativeAge } from '../beans/labels'
 import { useSession } from '../auth/useAuth'
 import { BrewForm } from './BrewForm'
@@ -21,6 +22,7 @@ export function BrewDetailPage() {
   const like = useEngagement(uid, 'like')
   const bookmark = useEngagement(uid, 'bookmark')
   const navigate = useNavigate()
+  const toast = useToast()
   const [editing, setEditing] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -136,11 +138,11 @@ export function BrewDetailPage() {
 
       {editing && (
         <Sheet title="Edit brew" onClose={() => setEditing(false)}>
-          <BrewForm uid={uid} brew={brew} onDone={() => setEditing(false)} />
+          <BrewForm uid={uid} brew={brew} onDone={() => { setEditing(false); toast('Brew updated') }} />
         </Sheet>
       )}
 
-      {sharing && <ShareSheet uid={uid} brew={brew} onClose={() => setSharing(false)} />}
+      {sharing && <ShareSheet uid={uid} brew={brew} onClose={(saved) => { setSharing(false); if (saved) toast('Sharing updated') }} />}
 
       {confirming && (
         <Sheet title="Delete this brew?" description="This cannot be undone." onClose={() => setConfirming(false)}>
@@ -152,7 +154,10 @@ export function BrewDetailPage() {
               disabled={remove.isPending}
               onClick={async () => {
                 const result = await remove.mutateAsync(brew.id).catch(() => null)
-                if (result) await navigate({ to: '/my-coffees' })
+                if (result) {
+                  toast('Brew deleted')
+                  await navigate({ to: '/my-coffees' })
+                }
               }}
             >
               {remove.isPending ? 'Deleting…' : 'Delete brew'}
@@ -172,7 +177,7 @@ function ShareSheet({
 }: {
   uid: number
   brew: { id: string; is_public: boolean; caption: string; title: string }
-  onClose: () => void
+  onClose: (saved?: boolean) => void
 }) {
   const visibility = useSetVisibility(uid)
   const [isPublic, setIsPublic] = useState(brew.is_public)
@@ -183,7 +188,7 @@ function ShareSheet({
     <Sheet
       title="Share this brew"
       description="Shared brews appear in the community feed. Your coffee details stay private."
-      onClose={onClose}
+      onClose={() => onClose(false)}
     >
       {error && <FormError>{error.message}</FormError>}
       <ToggleField
@@ -208,12 +213,12 @@ function ShareSheet({
             const result = await visibility
               .mutateAsync({ id: brew.id, is_public: isPublic, caption })
               .catch(() => null)
-            if (result) onClose()
+            if (result) onClose(true)
           }}
         >
           {visibility.isPending ? 'Saving…' : 'Save sharing'}
         </button>
-        <button type="button" className="cj-button cj-button--quiet" onClick={onClose}>Cancel</button>
+        <button type="button" className="cj-button cj-button--quiet" onClick={() => onClose(false)}>Cancel</button>
       </div>
     </Sheet>
   )

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useSession } from '../features/auth/useAuth'
 import { Icon } from './Icon'
+import { ToastProvider } from './Toast'
 
 export function AppShell() {
   const { account, data } = useSession()
@@ -45,7 +46,7 @@ export function AppShell() {
   }
 
   return (
-    <>
+    <ToastProvider>
       <a href="#main-content" className="cj-skip-link">Skip to main content</a>
       <div id="cj-app">
         <header id="cj-topbar">
@@ -124,6 +125,6 @@ export function AppShell() {
           </Link>
         </div>
       </nav>
-    </>
+    </ToastProvider>
   )
 }

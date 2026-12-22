@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { formOptionsQuery } from '../../api/queries'
 import { State } from '../../components/State'
+import { useToast } from '../../components/Toast'
 import { useSession } from '../auth/useAuth'
 import { BeanForm } from '../beans/BeanForm'
 import { BrewForm } from '../brews/BrewForm'
@@ -28,6 +29,7 @@ function RequireAccount({ redirect, children }: { redirect: string; children: (u
 
 export function NewBeanPage() {
   const navigate = useNavigate()
+  const toast = useToast()
   return (
     <RequireAccount redirect="/beans/new">
       {(uid) => (
@@ -36,7 +38,13 @@ export function NewBeanPage() {
             <p className="cj-eyebrow">NEW COFFEE</p>
             <h1>Log a coffee<span className="cj-heading-dot">.</span></h1>
           </div>
-          <BeanForm uid={uid} onDone={(id) => void navigate({ to: '/beans/$beanId', params: { beanId: id } })} />
+          <BeanForm
+            uid={uid}
+            onDone={(id) => {
+              toast('Coffee saved')
+              void navigate({ to: '/beans/$beanId', params: { beanId: id } })
+            }}
+          />
         </div>
       )}
     </RequireAccount>
@@ -45,6 +53,7 @@ export function NewBeanPage() {
 
 export function NewBrewPage() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { method, bean } = useSearch({ from: '/brews/new' })
   const options = useQuery(formOptionsQuery)
 
@@ -67,7 +76,10 @@ export function NewBrewPage() {
             uid={uid}
             initialMethod={method === 'other' ? '' : method}
             initialBean={bean}
-            onDone={(id) => void navigate({ to: '/brews/$brewId', params: { brewId: id } })}
+            onDone={(id) => {
+              toast('Brew saved')
+              void navigate({ to: '/brews/$brewId', params: { brewId: id } })
+            }}
           />
         </div>
       )}

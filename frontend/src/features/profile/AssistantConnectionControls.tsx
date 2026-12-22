@@ -51,76 +51,97 @@ export function AssistantConnectionControls({ uid, initial, launchUrls }: {
   const { providers, mcp_url: mcpUrl } = status.data.data
   return (
     <ul className="cj-assistant-list">
-      {providers.map((grant) => (
-        <li key={grant.provider} className="cj-assistant">
-          <p role="status">
-            <strong>{providerLabels[grant.provider]}</strong>{' — '}
-            {grant.status === 'authorized'
-              ? 'authorized to read and add coffees. This does not show whether it is still installed there.'
-              : grant.status === 'reconnect_required'
-                ? 'reconnect from its connector settings to authorize again.'
-                : 'not connected. Start the connection in the assistant, then approve access here.'}
-          </p>
-          {grant.status === 'authorized' ? (
-            <>
-              <p>Permissions: {grant.scopes?.map((scope) => scopeLabels[scope] ?? scope).join(', ')}</p>
-              {grant.authorized_at && <p>Authorized {new Date(grant.authorized_at * 1000).toLocaleDateString()}</p>}
-              <button
-                type="button"
-                className="cj-button cj-button--quiet"
-                disabled={disconnect.isPending}
-                onClick={() => disconnect.mutate(grant.provider)}
-              >
-                {disconnect.isPending && disconnect.variables === grant.provider
-                  ? 'Disconnecting…'
-                  : `Disconnect ${providerLabels[grant.provider]}`}
-              </button>
-            </>
-          ) : (
-            launchUrls[grant.provider] && (
-              <a
-                href={launchUrls[grant.provider]}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cj-button cj-button--primary"
-              >
-                <Icon name="link" />Connect {providerLabels[grant.provider]}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            )
-          )}
-          {grant.provider === 'claude' && grant.status !== 'authorized' && mcpUrl && (
-            <CopyableUrl url={mcpUrl} />
-          )}
-        </li>
-      ))}
+      {providers.map((grant) => {
+        const isConnected = grant.status === 'authorized'
+        const needsReconnect = grant.status === 'reconnect_required'
+        const statusText = isConnected
+          ? 'Connected'
+          : needsReconnect
+            ? 'reconnect from its connector settings'
+            : 'not connected'
+        const scopeText = grant.scopes?.map((scope) => scopeLabels[scope] ?? scope).join(' · ')
+        const authDate = grant.authorized_at
+          ? new Date(grant.authorized_at * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+          : ''
+
+        return (
+          <li key={grant.provider} className="cj-assistant-row">
+            <div className="cj-assistant-row__main">
+              <div className="cj-assistant-row__info">
+                <div className="cj-assistant-row__title" role="status">
+                  <span
+                    className={`cj-status-dot${isConnected ? ' is-connected' : needsReconnect ? ' is-warn' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <strong>{providerLabels[grant.provider]}</strong>
+                  <span className="cj-assistant-row__state">{statusText}</span>
+                </div>
+                {isConnected && (scopeText || authDate) && (
+                  <p className="cj-assistant-row__meta">
+                    {[scopeText, authDate ? `Since ${authDate}` : ''].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+              </div>
+              {isConnected ? (
+                <button
+                  type="button"
+                  className="cj-button cj-button--quiet cj-button--compact"
+                  disabled={disconnect.isPending}
+                  onClick={() => disconnect.mutate(grant.provider)}
+                >
+                  {disconnect.isPending && disconnect.variables === grant.provider
+                    ? 'Disconnecting…'
+                    : `Disconnect ${providerLabels[grant.provider]}`}
+                </button>
+              ) : (
+                launchUrls[grant.provider] && (
+                  <a
+                    href={launchUrls[grant.provider]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="cj-button cj-button--primary cj-button--compact"
+                  >
+                    <Icon name="link" />Connect {providerLabels[grant.provider]}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                )
+              )}
+            </div>
+            {grant.provider === 'claude' && !isConnected && mcpUrl && (
+              <CopyableUrl url={mcpUrl} />
+            )}
+          </li>
+        )
+      })}
       {disconnect.isError && <li className="cj-field__error" role="alert">Could not disconnect. Please try again.</li>}
     </ul>
   )
 }
 
-/** Claude's dialog asks for the server URL, so make it easy to paste. */
+/** Claude's dialog asks for the server URL, so keep it compact and one-tap copyable. */
 function CopyableUrl({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="cj-assistant__url">
-      <p>Add this server URL in Claude, choose Sign in now, then approve access:</p>
-      <code>{url}</code>
-      <button
-        type="button"
-        className="cj-button cj-button--quiet"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(url)
-            setCopied(true)
-          }
-          catch {
-            setCopied(false)
-          }
-        }}
-      >
-        {copied ? 'Copied' : 'Copy URL'}
-      </button>
+      <span className="cj-assistant__url-label">MCP server URL</span>
+      <div className="cj-assistant__url-row">
+        <code>{url}</code>
+        <button
+          type="button"
+          className="cj-button cj-button--quiet cj-button--compact"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(url)
+              setCopied(true)
+            }
+            catch {
+              setCopied(false)
+            }
+          }}
+        >
+          {copied ? <><Icon name="check" />Copied</> : 'Copy'}
+        </button>
+      </div>
     </div>
   )
 }
